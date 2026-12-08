@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THEMOY — Control Rápido de Bot</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #131b31;
+      --card-2: #192440;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --border: #27355c;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+    }
+
+    .sub {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(154, 167, 199, 0.15);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .badge.ok {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .badge.err {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.45);
+    }
+
+    .actions-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .actions-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-start { background: var(--success); }
+    .btn-stop { background: var(--danger); }
+    .btn-restart { background: var(--primary); }
+    .btn-update { background: #7c3aed; }
+    .btn-ghost {
+      background: var(--card-2);
+      border-color: var(--border);
+      color: var(--text);
+      font-size: 0.84rem;
+      padding: 8px 12px;
+    }
+
+    .upload-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px dashed #4b5f94;
+      display: none;
+      gap: 10px;
+    }
+
+    .upload-box.open { display: grid; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="file"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    .row-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .log {
+      background: #070b16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      max-height: 260px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .server-chip {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top-bar">
+        <div>
+          <h1>THEMOY — Gestor de Bot</h1>
+          <p class="sub">Control directo preconfigurado para tu VPS de InterServer</p>
+        </div>
+        <div id="statusBadge" class="badge">Listo</div>
+      </div>
+
+      <div class="server-chip">
+        Servidor por defecto: <strong>root@162.35.168.35:22</strong> · Carpeta: <strong>/root/telegram_bot</strong> · Archivo: <strong>bot.py</strong>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="actions-4">
+        <button id="btnStart" class="btn-start" type="button" onclick="runAction('start')">Iniciar</button>
+        <button id="btnStop" class="btn-stop" type="button" onclick="runAction('stop')">Detener</button>
+        <button id="btnRestart" class="btn-restart" type="button" onclick="runAction('restart')">Reiniciar</button>
+        <button id="btnUpdateToggle" class="btn-update" type="button" onclick="toggleUpdateBox()">Actualizar</button>
+      </div>
+
+      <div id="uploadBox" class="upload-box">
+        <div>
+          <label for="botFiles">Selecciona archivos nuevos o de reemplazo (.py, .env, .json, .txt, .zip, etc.)</label>
+          <input id="botFiles" type="file" multiple />
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="targetDir">Carpeta destino en el VPS</label>
+            <input id="targetDir" type="text" value="/root/telegram_bot" />
+          </div>
+          <div>
+            <label for="entryFile">Archivo principal del bot</label>
+            <input id="entryFile" type="text" value="bot.py" />
+          </div>
+        </div>
+        <label class="row-check">
+          <input id="restartAfterUpload" type="checkbox" checked />
+          Reiniciar el bot automáticamente después de subir/reemplazar archivos
+        </label>
+        <div class="top-bar">
+          <button id="btnUpload" class="btn-update" type="button" onclick="uploadBotFiles()">Subir y aplicar archivos</button>
+          <button class="btn-ghost" type="button" onclick="toggleUpdateBox(false)">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <details>
+        <summary>Ajustes de conexión (ya prellenados — abrir solo si cambias algo)</summary>
+        <div class="grid-2" style="margin-top: 12px;">
+          <div>
+            <label for="apiUrl">URL del Backend (API)</label>
+            <input id="apiUrl" type="text" value="http://162.35.168.35:8000" />
+          </div>
+          <div>
+            <label for="sshHost">Host / IP SSH</label>
+            <input id="sshHost" type="text" value="162.35.168.35" />
+          </div>
+          <div>
+            <label for="sshPort">Puerto SSH</label>
+            <input id="sshPort" type="number" value="22" />
+          </div>
+          <div>
+            <label for="sshUser">Usuario SSH</label>
+            <input id="sshUser" type="text" value="root" />
+          </div>
+          <div>
+            <label for="sshPass">Contraseña SSH</label>
+            <input id="sshPass" type="password" value="Tunene_31" />
+          </div>
+          <div>
+            <label for="botDir">Carpeta del bot</label>
+            <input id="botDir" type="text" value="/root/telegram_bot" />
+          </div>
+          <div>
+            <label for="botScript">Archivo principal</label>
+            <input id="botScript" type="text" value="bot.py" />
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <div class="top-bar" style="margin-bottom: 8px;">
+        <strong>Consola de respuesta</strong>
+        <button class="btn-ghost" type="button" onclick="clearLog()">Limpiar</button>
+      </div>
+      <div id="logBox" class="log">Esperando acción...</div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    function writeLog(msg) {
+      const now = new Date().toLocaleTimeString();
+      const current = $("logBox").textContent;
+      const base = current === "Esperando acción..." ? "" : current + "\n";
+      $("logBox").textContent = `${base}[${now}] ${msg}`;
+      $("logBox").scrollTop = $("logBox").scrollHeight;
+    }
+
+    function clearLog() {
+      $("logBox").textContent = "Esperando acción...";
+    }
+
+    function setStatus(text, type = "") {
+      const badge = $("statusBadge");
+      badge.textContent = text;
+      badge.className = "badge" + (type ? " " + type : "");
+    }
+
+    function setBusy(busy) {
+      ["btnStart", "btnStop", "btnRestart", "btnUpdateToggle", "btnUpload"].forEach((id) => {
+        if ($(id)) $(id).disabled = busy;
+      });
+    }
+
+    function toggleUpdateBox(forceState) {
+      const box = $("uploadBox");
+      if (typeof forceState === "boolean") {
+        box.classList.toggle("open", forceState);
+      } else {
+        box.classList.toggle("open");
+      }
+    }
+
+    function getBaseUrl() {
+      const raw = ($("apiUrl").value || "").trim().replace(/\/+$/, "");
+      if (!raw) throw new Error("Falta la URL del Backend (API).");
+      if (window.location.protocol === "https:" && raw.startsWith("http://")) {
+        throw new Error(
+          "El navegador bloquea peticiones http:// desde una web https://. Usa un proxy/túnel https:// para tu backend o abre el archivo en HTTP."
+        );
+      }
+      return raw;
+    }
+
+    function getSshPayload() {
+      const host = ($("sshHost").value || "").trim();
+      const port = Number($("sshPort").value || 22);
+      const username = ($("sshUser").value || "").trim();
+      const password = $("sshPass").value || "";
+      const bot_dir = ($("targetDir").value || $("botDir").value || "/root/telegram_bot").trim();
+      const entry_file = ($("entryFile").value || $("botScript").value || "bot.py").trim();
+
+      if (!host || !username || !password) {
+        throw new Error("Completa Host SSH, Usuario SSH y Contraseña SSH.");
+      }
+
+      return { host, port, username, password, bot_dir, entry_file };
+    }
+
+    async function runAction(action) {
+      setBusy(true);
+      setStatus("Ejecutando...", "");
+      try {
+        const baseUrl = getBaseUrl();
+        const payload = getSshPayload();
+        writeLog(`Enviando acción '${action}' a ${baseUrl}/bot/${action}...`);
+
+        const res = await fetch(`${baseUrl}/bot/${action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.detail || data.message || `Error HTTP ${res.status}`);
+        }
+
+        setStatus(data.running ? "Bot corriendo" : "Bot detenido", data.running ? "ok" : "");
+        writeLog(data.message || `Acción '${action}' completada.`);
+        if (data.output) writeLog(data.output);
+      } catch (err) {
+        setStatus("Error", "err");
+        writeLog("ERROR: " + (err.message || "Failed to fetch"));
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function uploadBotFiles() {
+      const files = $("botFiles").files;
+      if (!files || files.length === 0) {
+        writeLog("Selecciona al menos un archivo para subir o reemplazar.");
+        return;
+      }
+
+      setBusy(true);
+      setStatus("Subiendo...", "");
+      try {
+        const baseUrl = getBaseUrl();
+        const payload = getSshPayload();
+        const formData = new FormData();
+
+        formData.append("host", payload.host);
+        formData.append("port", String(payload.port));
+        formData.append("username", payload.username);
+        formData.append("password", payload.password);
+        formData.append("bot_dir", payload.bot_dir);
+        formData.append("entry_file", payload.entry_file);
+        formData.append("restart", String($("restartAfterUpload").checked));
+
+        for (const file of files) {
+          formData.append("files", file, file.name);
+        }
+
+        writeLog(`Subiendo ${files.length} archivo(s) a ${payload.bot_dir}...`);
+        const res = await fetch(`${baseUrl}/bot/update`, {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.detail || data.message || `Error HTTP ${res.status}`);
+        }
+
+        setStatus(data.running ? "Actualizado y activo" : "Actualizado", "ok");
+        writeLog(data.message || "Archivos actualizados correctamente.");
+        if (data.uploaded && data.uploaded.length) {
+          writeLog("Archivos guardados: " + data.uploaded.join(", "));
+        }
+        if (data.output) writeLog(data.output);
+        $("botFiles").value = "";
+      } catch (err) {
+        setStatus("Error al subir", "err");
+        writeLog("ERROR: " + (err.message || "Failed to fetch"));
+      } finally {
+        setBusy(false);
+      }
+    }
+  </script>
+</body>
+</html>
